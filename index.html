@@ -409,6 +409,67 @@
       margin-left: 6px;
     }
 
+    /* Seções Editoriais de Apoio */
+    .editorial-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      margin-top: 24px;
+    }
+
+    .editorial-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .editorial-card h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+
+    .editorial-card p {
+      font-size: 1.02rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .editorial-card strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .editorial-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .editorial-list li {
+      position: relative;
+      padding-left: 24px;
+      font-size: 1.02rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .editorial-list li::before {
+      content: "•";
+      position: absolute;
+      left: 6px;
+      top: 0;
+      color: var(--color-clt);
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
     /* Rodapé */
     footer {
       text-align: center;
@@ -606,6 +667,41 @@
           <tbody id="tabelaCorpo"></tbody>
         </table>
       </div>
+    </section>
+
+    <!-- Conteúdo Editorial de Apoio -->
+    <section class="editorial-grid" aria-label="Guia e informações sobre o simulador">
+      <article class="editorial-card">
+        <h2>Como usar este simulador</h2>
+        <p>
+          Este simulador compara três caminhos para juntar uma reserva financeira de mudança internacional:
+          <strong>CLT</strong> (piso previsível), <strong>MEI</strong> (maior potencial de margem e escala) e a
+          <strong>estratégia híbrida</strong> (CLT pagando a base e o lucro do MEI indo direto para a reserva).
+          Ajuste a meta, os aportes mensais, o rendimento estimado e o horizonte em anos para ver o impacto dos juros compostos.
+        </p>
+      </article>
+
+      <article class="editorial-card">
+        <h2>O que entra na conta de verdade</h2>
+        <ul class="editorial-list">
+          <li>
+            <strong>Lucro líquido do MEI, não faturamento:</strong> desconte insumos, taxas, energia, impostos e retirada da casa antes de lançar o valor no simulador.
+          </li>
+          <li>
+            <strong>Reserva de mudança ≠ reserva de emergência:</strong> além do custo de vida nos primeiros meses, considere passagens, documentos, traduções, taxas consulares e variação cambial/remessa.
+          </li>
+          <li>
+            <strong>Ritmo sustentável:</strong> um plano que exige meses de exaustão costuma falhar antes do prazo; previsibilidade e disciplina pesam tanto quanto a taxa.
+          </li>
+        </ul>
+      </article>
+
+      <article class="editorial-card">
+        <h2>Sobre e aviso de uso</h2>
+        <p>
+          Ferramenta educativa de simulação financeira. Os números são ilustrativos, não constituem recomendação de investimento nem promessa de retorno, e não coletamos dados pessoais dos visitantes.
+        </p>
+      </article>
     </section>
 
     <!-- Aviso no Rodapé -->
