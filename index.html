@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Acúmulo: Mudança Internacional</title>
+  <style>
+    /* Variáveis de cor - Tema Azul-Escuro para conforto visual */
+    :root {
+      --bg-main: #0b1628;
+      --bg-card: #13233d;
+      --bg-input: #0e1c31;
+      --border-subtle: #263f66;
+      --border-focus: #38bdf8;
+
+      --text-primary: #f0f6fc;
+      --text-secondary: #a9c0dc;
+      --text-muted: #7f9abf;
+
+      /* Cores das séries */
+      --color-clt: #38bdf8;       /* Azul claro */
+      --color-mei: #f59e0b;       /* Âmbar */
+      --color-hibrido: #10b981;   /* Verde esmeralda */
+      --color-meta: #f43f5e;      /* Rosa/Vermelho para a linha de meta */
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      line-height: 1.5;
+      padding: 24px 16px 48px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* Cabeçalho */
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    header h1 {
+      font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    header p {
+      font-size: clamp(0.95rem, 1.8vw, 1.12rem);
+      color: var(--text-secondary);
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    /* Cards de Resumo no Topo */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .summary-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .summary-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .summary-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+    }
+
+    .summary-card.clt::before { background-color: var(--color-clt); }
+    .summary-card.mei::before { background-color: var(--color-mei); }
+    .summary-card.hibrido::before { background-color: var(--color-hibrido); }
+
+    .summary-label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .summary-value {
+      font-size: clamp(1.5rem, 2.5vw, 2rem);
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-meta-status {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      background-color: rgba(11, 22, 40, 0.55);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      display: inline-block;
+    }
+
+    .summary-meta-status.reached {
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.4);
+      background-color: rgba(16, 185, 129, 0.1);
+    }
+
+    .summary-meta-status.pending {
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.35);
+      background-color: rgba(245, 158, 11, 0.08);
+    }
+
+    /* Layout principal: Controles + Gráfico */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+      align-items: start;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Botão Restaurar */
+    .btn-reset {
+      background-color: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-reset:hover, .btn-reset:focus-visible {
+      background-color: #1c3254;
+      color: var(--text-primary);
+      border-color: var(--border-focus);
+      outline: none;
+    }
+
+    /* Controles (Sliders + Inputs) */
+    .control-group {
+      margin-bottom: 20px;
+    }
+
+    .control-group:last-of-type {
+      margin-bottom: 8px;
+    }
+
+    .control-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .control-top label {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .input-wrapper {
+      display: flex;
+      align-items: center;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+      min-width: 120px;
+      transition: border-color 0.2s ease;
+    }
+
+    .input-wrapper:focus-within {
+      border-color: var(--border-focus);
+    }
+
+    .input-prefix, .input-suffix {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+
+    .input-prefix { margin-right: 6px; }
+    .input-suffix { margin-left: 4px; }
+
+    .input-wrapper input[type="number"] {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-size: 1rem;
+      font-weight: 600;
+      text-align: right;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Estilo do Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #1f3557;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 3px solid var(--bg-card);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 3px solid var(--bg-card);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    .range-hints {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Área do Gráfico SVG */
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 14px;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+    }
+
+    .legend-line-dashed {
+      width: 18px;
+      height: 0;
+      border-top: 2px dashed var(--color-meta);
+      display: inline-block;
+    }
+
+    .chart-container {
+      width: 100%;
+      position: relative;
+    }
+
+    svg#growthChart {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    /* Tabela Comparativa */
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+      font-size: 0.98rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    thead {
+      background-color: #0e1c31;
+    }
+
+    th {
+      padding: 14px 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+    }
+
+    td {
+      padding: 14px 16px;
+      color: var(--text-secondary);
+      border-bottom: 1px solid rgba(38, 63, 102, 0.55);
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background-color: rgba(56, 189, 248, 0.06);
+    }
+
+    .col-clt { color: #7dd3fc; font-weight: 600; }
+    .col-mei { color: #fcd34d; font-weight: 600; }
+    .col-hibrido { color: #6ee7b7; font-weight: 700; }
+
+    .badge-table {
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background-color: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      margin-left: 6px;
+    }
+
+    /* Rodapé */
+    footer {
+      text-align: center;
+      margin-top: 28px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    /* Responsividade */
+    @media (max-width: 920px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 16px 12px 36px;
+      }
+      .card {
+        padding: 18px;
+      }
+      .control-top {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .input-wrapper {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Cabeçalho -->
+    <header>
+      <h1>Simulador de Acúmulo: Mudança Internacional</h1>
+      <p>Compare quanto tempo você leva para atingir sua meta usando CLT, MEI ou a estratégia híbrida.</p>
+    </header>
+
+    <!-- Cards de Resumo em Destaque -->
+    <section class="summary-grid" aria-label="Resumo dos cenários">
+      <div class="summary-card clt">
+        <div class="summary-label">
+          <span class="dot" style="background-color: var(--color-clt);"></span>
+          Só CLT (Piso seguro)
+        </div>
+        <div class="summary-value" id="resumoClt">R$ 0,00</div>
+        <div class="summary-meta-status" id="metaClt">Calculando...</div>
+      </div>
+
+      <div class="summary-card mei">
+        <div class="summary-label">
+          <span class="dot" style="background-color: var(--color-mei);"></span>
+          Só MEI
+        </div>
+        <div class="summary-value" id="resumoMei">R$ 0,00</div>
+        <div class="summary-meta-status" id="metaMei">Calculando...</div>
+      </div>
+
+      <div class="summary-card hibrido">
+        <div class="summary-label">
+          <span class="dot" style="background-color: var(--color-hibrido);"></span>
+          Estratégia Híbrida (CLT + MEI)
+        </div>
+        <div class="summary-value" id="resumoHibrido">R$ 0,00</div>
+        <div class="summary-meta-status" id="metaHibrido">Calculando...</div>
+      </div>
+    </section>
+
+    <!-- Grade Principal: Controles e Gráfico -->
+    <main class="main-grid">
+      <!-- Painel de Parâmetros -->
+      <section class="card" aria-label="Parâmetros do simulador">
+        <div class="card-header">
+          <h2 class="card-title">Ajustar Cenários</h2>
+          <button type="button" class="btn-reset" id="btnReset">Restaurar Valores Padrão</button>
+        </div>
+
+        <!-- 1. Meta -->
+        <div class="control-group">
+          <div class="control-top">
+            <label for="metaNum">Meta para saída do país</label>
+            <div class="input-wrapper">
+              <span class="input-prefix">R$</span>
+              <input type="number" id="metaNum" min="20000" max="200000" step="5000" value="120000" />
+            </div>
+          </div>
+          <input type="range" id="metaRange" min="20000" max="200000" step="5000" value="120000" aria-label="Meta para saída do país" />
+          <div class="range-hints"><span>R$ 20.000</span><span>R$ 200.000</span></div>
+        </div>
+
+        <!-- 2. Poupança CLT -->
+        <div class="control-group">
+          <div class="control-top">
+            <label for="cltNum">Poupança mensal só CLT</label>
+            <div class="input-wrapper">
+              <span class="input-prefix">R$</span>
+              <input type="number" id="cltNum" min="300" max="4000" step="100" value="1500" />
+            </div>
+          </div>
+          <input type="range" id="cltRange" min="300" max="4000" step="100" value="1500" aria-label="Poupança mensal só CLT" />
+          <div class="range-hints"><span>R$ 300</span><span>R$ 4.000</span></div>
+        </div>
+
+        <!-- 3. Lucro MEI -->
+        <div class="control-group">
+          <div class="control-top">
+            <label for="meiNum">Lucro líquido guardado MEI</label>
+            <div class="input-wrapper">
+              <span class="input-prefix">R$</span>
+              <input type="number" id="meiNum" min="300" max="6000" step="100" value="1800" />
+            </div>
+          </div>
+          <input type="range" id="meiRange" min="300" max="6000" step="100" value="1800" aria-label="Lucro líquido guardado MEI" />
+          <div class="range-hints"><span>R$ 300</span><span>R$ 6.000</span></div>
+        </div>
+
+        <!-- 4. Rendimento Anual -->
+        <div class="control-group">
+          <div class="control-top">
+            <label for="taxaNum">Rendimento anual estimado</label>
+            <div class="input-wrapper">
+              <input type="number" id="taxaNum" min="0" max="15" step="0.5" value="3" />
+              <span class="input-suffix">%</span>
+            </div>
+          </div>
+          <input type="range" id="taxaRange" min="0" max="15" step="0.5" value="3" aria-label="Rendimento anual estimado" />
+          <div class="range-hints"><span>0%</span><span>15%</span></div>
+        </div>
+
+        <!-- 5. Horizonte -->
+        <div class="control-group">
+          <div class="control-top">
+            <label for="anosNum">Horizonte</label>
+            <div class="input-wrapper">
+              <input type="number" id="anosNum" min="1" max="6" step="1" value="5" />
+              <span class="input-suffix">anos</span>
+            </div>
+          </div>
+          <input type="range" id="anosRange" min="1" max="6" step="1" value="5" aria-label="Horizonte em anos" />
+          <div class="range-hints"><span>1 ano</span><span>6 anos</span></div>
+        </div>
+      </section>
+
+      <!-- Gráfico de Evolução -->
+      <section class="card" aria-label="Gráfico de evolução acumulada">
+        <div class="card-header" style="margin-bottom: 12px;">
+          <h2 class="card-title">Evolução Acumulada</h2>
+        </div>
+
+        <div class="chart-legend">
+          <div class="legend-item">
+            <span class="dot" style="background-color: var(--color-clt);"></span>
+            Só CLT (Piso seguro)
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="background-color: var(--color-mei);"></span>
+            Só MEI
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="background-color: var(--color-hibrido);"></span>
+            Estratégia Híbrida (CLT + MEI)
+          </div>
+          <div class="legend-item">
+            <span class="legend-line-dashed"></span>
+            Meta escolhida
+          </div>
+        </div>
+
+        <div class="chart-container">
+          <svg id="growthChart" viewBox="0 0 680 380" role="img" aria-label="Gráfico de linhas comparando acúmulo anual"></svg>
+        </div>
+      </section>
+    </main>
+
+    <!-- Tabela Comparativa Ano a Ano -->
+    <section class="card" aria-label="Tabela comparativa ano a ano">
+      <div class="card-header">
+        <h2 class="card-title">Tabela Comparativa Ano a Ano</h2>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Período</th>
+              <th>Só CLT (Piso seguro)</th>
+              <th>Só MEI</th>
+              <th>Estratégia Híbrida (CLT + MEI)</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaCorpo"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Aviso no Rodapé -->
+    <footer>
+      <p>Simulação ilustrativa considerando rendimento de reserva conservadora ao ano.</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      // Valores padrão solicitados
+      const DEFAULTS = {
+        meta: 120000,
+        clt: 1500,
+        mei: 1800,
+        taxa: 3,
+        anos: 5
+      };
+
+      // Elementos de entrada (range + number)
+      const controls = [
+        { key: "meta", range: document.getElementById("metaRange"), num: document.getElementById("metaNum") },
+        { key: "clt",  range: document.getElementById("cltRange"),  num: document.getElementById("cltNum") },
+        { key: "mei",  range: document.getElementById("meiRange"),  num: document.getElementById("meiNum") },
+        { key: "taxa", range: document.getElementById("taxaRange"), num: document.getElementById("taxaNum") },
+        { key: "anos", range: document.getElementById("anosRange"), num: document.getElementById("anosNum") }
+      ];
+
+      // Elementos de saída
+      const resumoClt = document.getElementById("resumoClt");
+      const resumoMei = document.getElementById("resumoMei");
+      const resumoHibrido = document.getElementById("resumoHibrido");
+      const metaClt = document.getElementById("metaClt");
+      const metaMei = document.getElementById("metaMei");
+      const metaHibrido = document.getElementById("metaHibrido");
+      const tabelaCorpo = document.getElementById("tabelaCorpo");
+      const chartSvg = document.getElementById("growthChart");
+      const btnReset = document.getElementById("btnReset");
+
+      // Formatador de moeda BRL
+      const brlFormatter = new Intl.NumberFormat("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+
+      const brlCompact = new Intl.NumberFormat("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+        maximumFractionDigits: 0
+      });
+
+      // Fórmula de juros compostos mensais
+      function calcMontante(pmt, taxaAnual, meses) {
+        if (meses <= 0) return 0;
+        const i = (taxaAnual / 100) / 12;
+        if (taxaAnual > 0) {
+          return pmt * ((Math.pow(1 + i, meses) - 1) / i);
+        }
+        return pmt * meses;
+      }
+
+      // Encontra o primeiro mês em que o cenário atinge a meta
+      function calcMesesParaMeta(pmt, taxaAnual, meta) {
+        if (pmt <= 0) return null;
+        const maxMeses = 600; // limite de 50 anos
+        for (let m = 1; m <= maxMeses; m++) {
+          if (calcMontante(pmt, taxaAnual, m) >= meta) {
+            return m;
+          }
+        }
+        return null;
+      }
+
+      // Formata tempo (meses/anos) de forma amigável
+      function formatarTempoMeta(meses, horizonteAnos) {
+        if (meses === null) {
+          return { texto: "Acima de 50 anos para a meta", atingiu: false };
+        }
+        const anosInt = Math.floor(meses / 12);
+        const mesesRest = meses % 12;
+        let desc = "";
+        if (anosInt > 0 && mesesRest > 0) {
+          desc = `${anosInt} ${anosInt === 1 ? "ano" : "anos"} e ${mesesRest} ${mesesRest === 1 ? "mês" : "meses"}`;
+        } else if (anosInt > 0) {
+          desc = `${anosInt} ${anosInt === 1 ? "ano" : "anos"}`;
+        } else {
+          desc = `${mesesRest} ${mesesRest === 1 ? "mês" : "meses"}`;
+        }
+
+        const atingiuNoHorizonte = meses <= horizonteAnos * 12;
+        return {
+          texto: atingiuNoHorizonte
+            ? `Atinge a meta em ${desc}`
+            : `Meta em ${desc} (após o horizonte)`,
+          atingiu: atingiuNoHorizonte
+        };
+      }
+
+      // Lê os valores atuais dos controles
+      function getValues() {
+        const vals = {};
+        controls.forEach(({ key, num }) => {
+          vals[key] = parseFloat(num.value) || 0;
+        });
+        return vals;
+      }
+
+      // Atualiza os cards, a tabela e o gráfico SVG
+      function updateAll() {
+        const { meta, clt, mei, taxa, anos } = getValues();
+        const hibrido = clt + mei;
+        const totalMeses = anos * 12;
+
+        // 1. Atualiza Cards de Resumo
+        const finalClt = calcMontante(clt, taxa, totalMeses);
+        const finalMei = calcMontante(mei, taxa, totalMeses);
+        const finalHibrido = calcMontante(hibrido, taxa, totalMeses);
+
+        resumoClt.textContent = brlFormatter.format(finalClt);
+        resumoMei.textContent = brlFormatter.format(finalMei);
+        resumoHibrido.textContent = brlFormatter.format(finalHibrido);
+
+        const stClt = formatarTempoMeta(calcMesesParaMeta(clt, taxa, meta), anos);
+        const stMei = formatarTempoMeta(calcMesesParaMeta(mei, taxa, meta), anos);
+        const stHibrido = formatarTempoMeta(calcMesesParaMeta(hibrido, taxa, meta), anos);
+
+        metaClt.textContent = stClt.texto;
+        metaClt.className = "summary-meta-status " + (stClt.atingiu ? "reached" : "pending");
+
+        metaMei.textContent = stMei.texto;
+        metaMei.className = "summary-meta-status " + (stMei.atingiu ? "reached" : "pending");
+
+        metaHibrido.textContent = stHibrido.texto;
+        metaHibrido.className = "summary-meta-status " + (stHibrido.atingiu ? "reached" : "pending");
+
+        // 2. Atualiza Tabela Comparativa Ano a Ano
+        let rowsHtml = "";
+        for (let a = 1; a <= anos; a++) {
+          const m = a * 12;
+          const vClt = calcMontante(clt, taxa, m);
+          const vMei = calcMontante(mei, taxa, m);
+          const vHib = calcMontante(hibrido, taxa, m);
+
+          const badgeClt = vClt >= meta ? '<span class="badge-table">Meta</span>' : "";
+          const badgeMei = vMei >= meta ? '<span class="badge-table">Meta</span>' : "";
+          const badgeHib = vHib >= meta ? '<span class="badge-table">Meta</span>' : "";
+
+          rowsHtml += `
+            <tr>
+              <td>Ano ${a} (${m} meses)</td>
+              <td class="col-clt">${brlFormatter.format(vClt)}${badgeClt}</td>
+              <td class="col-mei">${brlFormatter.format(vMei)}${badgeMei}</td>
+              <td class="col-hibrido">${brlFormatter.format(vHib)}${badgeHib}</td>
+            </tr>
+          `;
+        }
+        tabelaCorpo.innerHTML = rowsHtml;
+
+        // 3. Renderiza Gráfico SVG Puro
+        renderChart(meta, clt, mei, hibrido, taxa, anos);
+      }
+
+      // Cria elemento SVG com atributos
+      function createSvgEl(tag, attrs = {}) {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, v);
+        }
+        return el;
+      }
+
+      function renderChart(meta, clt, mei, hibrido, taxa, anos) {
+        chartSvg.innerHTML = "";
+
+        const width = 680;
+        const height = 380;
+        const pad = { top: 28, right: 32, bottom: 48, left: 88 };
+        const plotW = width - pad.left - pad.right;
+        const plotH = height - pad.top - pad.bottom;
+
+        // Calcula pontos (de 0 até anos)
+        const pointsClt = [];
+        const pointsMei = [];
+        const pointsHib = [];
+
+        for (let a = 0; a <= anos; a++) {
+          const m = a * 12;
+          pointsClt.push({ x: a, y: calcMontante(clt, taxa, m) });
+          pointsMei.push({ x: a, y: calcMontante(mei, taxa, m) });
+          pointsHib.push({ x: a, y: calcMontante(hibrido, taxa, m) });
+        }
+
+        // Define escala máxima Y incluindo a Meta e uma folga de 10%
+        const rawMax = Math.max(meta, pointsHib[anos].y, 10000);
+        const yMax = Math.ceil((rawMax * 1.1) / 10000) * 10000;
+
+        const mapX = (x) => pad.left + (x / anos) * plotW;
+        const mapY = (y) => pad.top + plotH - (y / yMax) * plotH;
+
+        // Linhas horizontais da grade e eixo Y
+        const gridSteps = 5;
+        for (let i = 0; i <= gridSteps; i++) {
+          const valY = (yMax / gridSteps) * i;
+          const py = mapY(valY);
+
+          chartSvg.appendChild(createSvgEl("line", {
+            x1: pad.left,
+            y1: py,
+            x2: width - pad.right,
+            y2: py,
+            stroke: "#263f66",
+            "stroke-width": i === 0 ? "1.5" : "1",
+            "stroke-dasharray": i === 0 ? "none" : "4 4"
+          }));
+
+          const labelY = createSvgEl("text", {
+            x: pad.left - 12,
+            y: py + 4,
+            fill: "#a9c0dc",
+            "font-size": "12",
+            "text-anchor": "end"
+          });
+          labelY.textContent = brlCompact.format(valY);
+          chartSvg.appendChild(labelY);
+        }
+
+        // Rótulos do eixo X (anos)
+        for (let a = 0; a <= anos; a++) {
+          const px = mapX(a);
+          const labelX = createSvgEl("text", {
+            x: px,
+            y: height - 18,
+            fill: "#a9c0dc",
+            "font-size": "13",
+            "text-anchor": "middle"
+          });
+          labelX.textContent = a === 0 ? "Início" : `Ano ${a}`;
+          chartSvg.appendChild(labelX);
+        }
+
+        // Linha tracejada da Meta
+        const metaY = mapY(meta);
+        chartSvg.appendChild(createSvgEl("line", {
+          x1: pad.left,
+          y1: metaY,
+          x2: width - pad.right,
+          y2: metaY,
+          stroke: "#f43f5e",
+          "stroke-width": "2",
+          "stroke-dasharray": "7 5"
+        }));
+
+        const metaTag = createSvgEl("text", {
+          x: width - pad.right,
+          y: Math.max(metaY - 8, 16),
+          fill: "#fb7185",
+          "font-size": "12",
+          "font-weight": "700",
+          "text-anchor": "end"
+        });
+        metaTag.textContent = `Meta: ${brlCompact.format(meta)}`;
+        chartSvg.appendChild(metaTag);
+
+        // Função para desenhar cada série
+        function drawSeries(points, color, widthPx, addArea = false) {
+          const d = points
+            .map((p, idx) => `${idx === 0 ? "M" : "L"} ${mapX(p.x).toFixed(1)} ${mapY(p.y).toFixed(1)}`)
+            .join(" ");
+
+          if (addArea) {
+            const areaD = `${d} L ${mapX(anos).toFixed(1)} ${mapY(0).toFixed(1)} L ${mapX(0).toFixed(1)} ${mapY(0).toFixed(1)} Z`;
+            chartSvg.appendChild(createSvgEl("path", {
+              d: areaD,
+              fill: color,
+              "fill-opacity": "0.12"
+            }));
+          }
+
+          chartSvg.appendChild(createSvgEl("path", {
+            d,
+            fill: "none",
+            stroke: color,
+            "stroke-width": widthPx,
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round"
+          }));
+
+          // Pontos em cada ano
+          points.forEach((p, idx) => {
+            if (idx === 0) return;
+            const circle = createSvgEl("circle", {
+              cx: mapX(p.x),
+              cy: mapY(p.y),
+              r: "4.5",
+              fill: color,
+              stroke: "#13233d",
+              "stroke-width": "2"
+            });
+            const title = createSvgEl("title");
+            title.textContent = `Ano ${p.x}: ${brlFormatter.format(p.y)}`;
+            circle.appendChild(title);
+            chartSvg.appendChild(circle);
+          });
+        }
+
+        // Desenha as 3 séries
+        drawSeries(pointsHib, "#10b981", "3.5", true);
+        drawSeries(pointsMei, "#f59e0b", "2.8", false);
+        drawSeries(pointsClt, "#38bdf8", "2.8", false);
+      }
+
+      // Sincroniza sliders e inputs numéricos
+      controls.forEach(({ range, num }) => {
+        range.addEventListener("input", () => {
+          num.value = range.value;
+          updateAll();
+        });
+
+        num.addEventListener("input", () => {
+          const min = parseFloat(num.min);
+          const max = parseFloat(num.max);
+          let val = parseFloat(num.value);
+          if (!isNaN(val)) {
+            if (val < min) val = min;
+            if (val > max) val = max;
+            range.value = val;
+          }
+          updateAll();
+        });
+
+        num.addEventListener("blur", () => {
+          const min = parseFloat(num.min);
+          const max = parseFloat(num.max);
+          let val = parseFloat(num.value);
+          if (isNaN(val) || val < min) val = min;
+          if (val > max) val = max;
+          num.value = val;
+          range.value = val;
+          updateAll();
+        });
+      });
+
+      // Botão Restaurar Valores Padrão
+      btnReset.addEventListener("click", () => {
+        controls.forEach(({ key, range, num }) => {
+          range.value = DEFAULTS[key];
+          num.value = DEFAULTS[key];
+        });
+        updateAll();
+      });
+
+      // Inicialização
+      updateAll();
+    })();
+  </script>
+</body>
+</html>
